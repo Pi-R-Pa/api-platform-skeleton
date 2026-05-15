@@ -1,0 +1,111 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request: ~
+  workflow_dispatch: ~
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  lint-php:
+    name: PHP Lint & Static Analysis
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build PHP image (dev)
+        uses: docker/bake-action@v6
+        with:
+          pull: true
+          load: true
+          files: |
+            compose.yaml
+            compose.override.yaml
+          set: |
+            php.cache-from=type=gha,scope=php-${{github.ref}}
+            php.cache-from=type=gha,scope=php-refs/heads/main
+            php.cache-to=type=gha,scope=php-${{github.ref}},mode=max
+
+      - name: Composer install
+        run: docker compose run --rm php composer install --no-interaction --prefer-dist
+
+      - name: PHP-CS-Fixer
+        run: docker compose run --rm php vendor/bin/php-cs-fixer fix --dry-run --diff --ansi
+
+      - name: PHPStan
+        run: docker compose run --rm php sh -c 'bin/console cache:warmup && composer phpstan -- --ansi'
+
+  tests-php:
+    name: PHPUnit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker images
+        uses: docker/bake-action@v6
+        with:
+          pull: true
+          load: true
+          files: |
+            compose.yaml
+            compose.override.yaml
+          set: |
+            php.cache-from=type=gha,scope=php-${{github.ref}}
+            php.cache-from=type=gha,scope=php-refs/heads/main
+            php.cache-to=type=gha,scope=php-${{github.ref}},mode=max
+            pwa.cache-from=type=gha,scope=pwa-${{github.ref}}
+            pwa.cache-from=type=gha,scope=pwa-refs/heads/main
+            pwa.cache-to=type=gha,scope=pwa-${{github.ref}},mode=max
+
+      - name: Generate JWT keypair
+        run: |
+          mkdir -p api/config/jwt
+          openssl genrsa -out api/config/jwt/private.pem 4096
+          openssl rsa -in api/config/jwt/private.pem -pubout -out api/config/jwt/public.pem
+
+      - name: Composer install
+        run: docker compose run --rm php composer install --no-interaction --prefer-dist
+
+      - name: Start services
+        run: docker compose up --wait --no-build
+
+      - name: Check API reachability
+        run: curl -vk --fail-with-body https://localhost/docs
+
+      - name: Create test database
+        run: docker compose exec -T php bin/console -e test doctrine:database:create
+
+      - name: Run migrations
+        run: docker compose exec -T php bin/console -e test doctrine:migrations:migrate --no-interaction
+
+      - name: PHPUnit
+        run: docker compose exec -T php bin/phpunit
+
+      - name: Doctrine schema validator
+        run: docker compose exec -T php bin/console -e test doctrine:schema:validate
+
+  lint-docker:
+    name: Dockerfile Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Lint Dockerfiles
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          recursive: true
