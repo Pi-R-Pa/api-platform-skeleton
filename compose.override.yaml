@@ -1,0 +1,113 @@
+# Development environment override
+services:
+  php:
+    build:
+      context: ./api
+      target: frankenphp_dev
+    working_dir: /app
+    volumes:
+      - ./api:/app
+      - /app/var
+      - ./api/frankenphp/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./api/frankenphp/conf.d/app.dev.ini:/usr/local/etc/php/conf.d/app.dev.ini:ro
+      # Uncomment for better performance on Mac/Windows:
+      #- /app/vendor
+    environment:
+      XDEBUG_MODE: "${XDEBUG_MODE:-off}"
+    extra_hosts:
+      # Ensure that host.docker.internal is correctly defined on Linux
+      - host.docker.internal:host-gateway
+    tty: true
+
+  pwa:
+    build:
+      context: ./pwa
+      target: dev
+    volumes:
+      - ./pwa:/srv/app
+    environment:
+      API_PLATFORM_CREATE_CLIENT_ENTRYPOINT: http://php
+      API_PLATFORM_CREATE_CLIENT_OUTPUT: .
+      NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      NEXT_PUBLIC_MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+      NEXT_PUBLIC_UMAMI_URL: ${NEXT_PUBLIC_UMAMI_URL:-}
+      NEXT_PUBLIC_UMAMI_WEBSITE_ID: ${NEXT_PUBLIC_UMAMI_WEBSITE_ID:-}
+      # On Linux, you may want to comment the following line for improved performance
+      WATCHPACK_POLLING: "true"
+
+  worker:
+    build:
+      context: ./api
+      target: frankenphp_dev
+    working_dir: /app
+    volumes:
+      - ./api:/app
+      - /app/var
+      - ./api/frankenphp/conf.d/app.dev.ini:/usr/local/etc/php/conf.d/app.dev.ini:ro
+    environment:
+      XDEBUG_MODE: "${XDEBUG_MODE:-off}"
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    tty: true
+
+###> doctrine/doctrine-bundle ###
+  database:
+    ports:
+      - target: 5432
+        published: ${POSTGRES_PORT:-5432}
+        protocol: tcp
+###< doctrine/doctrine-bundle ###
+
+  redis:
+    ports:
+      - target: 6379
+        published: ${REDIS_PORT:-6379}
+        protocol: tcp
+
+  rabbitmq:
+    ports:
+      - target: 5672
+        published: ${RABBITMQ_PORT:-5672}
+        protocol: tcp
+      - target: 15672
+        published: ${RABBITMQ_MANAGEMENT_PORT:-15672}
+        protocol: tcp
+
+
+  postgres-mcp:
+    image: crystaldba/postgres-mcp:latest
+    depends_on:
+      database:
+        condition: service_healthy
+    restart: unless-stopped
+    environment:
+      DATABASE_URI: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-!ChangeMe!}@database:5432/${POSTGRES_DB:-app}
+    ports:
+      - target: 8000
+        published: ${POSTGRES_MCP_PORT:-8000}
+        protocol: tcp
+    command: "--access-mode=unrestricted --transport=sse"
+
+  redis-mcp:
+    image: mcp/redis:latest
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_DB: 0
+      REDIS_USERNAME: default
+      REDIS_PWD: ""
+      REDIS_SSL: "False"
+      REDIS_CLUSTER_MODE: "False"
+
+  umami:
+    ports:
+      - target: 3000
+        published: ${UMAMI_PORT:-3001}
+        protocol: tcp
+

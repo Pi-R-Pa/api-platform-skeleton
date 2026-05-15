@@ -1,0 +1,35 @@
+# Symfony / PHP (api/)
+api/vendor/
+api/var/
+api/.env.local
+api/.env.*.local
+api/config/jwt/private.pem
+api/config/jwt/public.pem
+
+# Next.js / Node (pwa/)
+pwa/node_modules/
+pwa/.next/
+pwa/.env.local
+pwa/.env.*.local
+
+# Helm secrets
+helm/api-platform/charts/*
+!/helm/api-platform/charts/.gitignore
+
+# IDE
+.idea/*
+.vscode/*
+*.swp
+!.idea/.gitignore
+!.idea/mcp.json
+!.vscode/.gitignore
+!.vscode/mcp.json
+
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Misc
+.php-cs-fixer.cache
+.phpunit.cache/

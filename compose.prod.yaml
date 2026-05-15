@@ -1,0 +1,19 @@
+# Production environment override
+services:
+  php:
+    build:
+      context: ./api
+      target: frankenphp_prod
+    environment:
+      APP_SECRET: ${APP_SECRET}
+      SCRAPER_API_KEY: ${SCRAPER_API_KEY}
+      FIREBASE_CREDENTIALS: ${FIREBASE_CREDENTIALS}
+
+  pwa:
+    build:
+      context: ./pwa
+      target: prod
+
+  database:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}

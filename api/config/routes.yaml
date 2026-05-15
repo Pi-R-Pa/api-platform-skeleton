@@ -1,0 +1,9 @@
+# JWT Authentication
+auth_token:
+    path: /auth/token
+    methods: ['POST']
+
+# Refresh Token
+gesdinet_jwt_refresh_token:
+    path: /auth/token/refresh
+    methods: ['POST']
