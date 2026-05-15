@@ -1,0 +1,5 @@
+gesdinet_jwt_refresh_token:
+    refresh_token_class: App\Identity\Auth\RefreshToken
+    ttl: 2592000 # 30 days
+    user_identity_field: email
+    token_parameter_name: refreshToken

@@ -1,0 +1,5 @@
+identity_auth_attributes:
+    resource:
+        path: ../../src/Identity/Auth/
+        namespace: App\Identity\Auth
+    type: attribute
