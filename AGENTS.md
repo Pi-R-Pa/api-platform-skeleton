@@ -14,7 +14,7 @@ Skeleton **API First** et **Mobile First** basé sur API Platform 4.3, destiné 
 | Cache / Sessions | Redis 7 |
 | Messagerie | Symfony Messenger (CQRS) + RabbitMQ (transport async) |
 | Push | Firebase Cloud Messaging (FCM) |
-| Auth | JWT ED25519 (lexik/jwt-authentication-bundle) + SSO Google / Microsoft |
+| Auth | JWT RS256 (lexik/jwt-authentication-bundle) + SSO Google / Microsoft |
 | Mail dev | Mailpit (http://localhost:8025) |
 
 ## Monorepo

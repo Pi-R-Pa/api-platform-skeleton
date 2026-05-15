@@ -38,7 +38,7 @@ Ce dépôt est un monorepo open source destiné aux développeurs qui souhaitent
 | Serveur web | FrankenPHP (worker mode) | latest |
 | Base de données | PostgreSQL | 16 |
 | Cache / Sessions | Redis | 7 |
-| Auth | JWT ED25519 (`lexik/jwt-authentication-bundle`) + SSO Google / Microsoft | — |
+| Auth | JWT RS256 (`lexik/jwt-authentication-bundle`) + SSO Google / Microsoft | — |
 | Push (roadmap) | Firebase Cloud Messaging (`kreait/firebase-php` packagé, câblage applicatif à faire) | — |
 | Scheduler | Symfony Scheduler | — |
 | Bus de messages | Symfony Messenger + RabbitMQ | — |
@@ -123,8 +123,8 @@ cp pwa/.env.local.example pwa/.env.local
 ```bash
 docker compose run --rm php sh -c "
   mkdir -p config/jwt &&
-  openssl genpkey -algorithm ed25519 -out config/jwt/private.pem &&
-  openssl pkey -in config/jwt/private.pem -pubout -out config/jwt/public.pem
+  openssl genrsa -out config/jwt/private.pem 4096 &&
+  openssl rsa -in config/jwt/private.pem -pubout -out config/jwt/public.pem
 "
 ```
 
