@@ -1,0 +1,4 @@
+test_csrf_probe:
+    path: /_test/csrf-probe
+    controller: App\Technical\Test\Controller\CsrfProbeController
+    methods: [POST]
